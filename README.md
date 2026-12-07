@@ -54,13 +54,13 @@ My code is [MIT](LICENSE). Twenty is licensed separately under AGPL-3.0 and is n
 
 ### Baseline
 
-- Twenty `v2.55.0`, pinned by immutable multi-architecture image digest, with a fail-closed runtime overlay that applies the connected Gmail account's Workspace signature
+- Twenty `v2.71.0`, pinned by immutable multi-architecture image digest, with a fail-closed runtime overlay that applies the connected Gmail account's Workspace signature
 - Railway project `rizvanolli-crm`, Amsterdam region (`europe-west4-drams3a`). The Railway CLI and MCP link is pinned in `.claude/settings.json`, so agent sessions in any worktree resolve `production` without `railway link`. Set `RAILWAY_SERVICE_ID` per command when a service is required.
 - Public Twenty server and Easybell recording ingress; private worker, connectors, email bridge, CLIProxyAPI, PostgreSQL, Redis, and S3
 - One workspace; `IS_MULTIWORKSPACE_ENABLED=false`. Each lead, contact, opportunity, and customer relates to a Twenty `Company`.
 - Private AWS S3 bucket in an EU region for durable file storage (`STORAGE_TYPE=S_3`)
 
-Railway Buckets are **not compatible** with Twenty v2.55.0. The tagged [`file-storage-driver.factory.ts`](https://github.com/twentyhq/twenty/blob/twenty/v2.55.0/packages/twenty-server/src/engine/core-modules/file-storage/file-storage-driver.factory.ts) explicitly sets `forcePathStyle: true`, while Railway Buckets require virtual-hosted-style requests. Railway Buckets also do not provide the versioning, lifecycle, and audit controls required by this baseline. An external private AWS S3 bucket is therefore a hard go-live dependency. Do not fall back to container-local storage: Railway service filesystems are ephemeral.
+Railway Buckets are **not compatible** with Twenty v2.71.0. The tagged [`file-storage-driver.factory.ts`](https://github.com/twentyhq/twenty/blob/twenty/v2.71.0/packages/twenty-server/src/engine/core-modules/file-storage/file-storage-driver.factory.ts) explicitly sets `forcePathStyle: true`, while Railway Buckets require virtual-hosted-style requests. Railway Buckets also do not provide the versioning, lifecycle, and audit controls required by this baseline. An external private AWS S3 bucket is therefore a hard go-live dependency. Do not fall back to container-local storage: Railway service filesystems are ephemeral.
 
 ### Runbooks
 
