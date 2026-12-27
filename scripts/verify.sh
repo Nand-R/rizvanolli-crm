@@ -434,9 +434,9 @@ for required_inbox_contract in \
 done
 grep -Fq 'FORCE_RECONCILE` is unset' "$inbox_runbook" || \
   fail 'email inbox runbook must check force authorization after Redis loss'
-grep -Fq '"twenty-sdk": "2.55.0"' "$inbox_app_root/package.json" || \
+grep -Fq '"twenty-sdk": "2.74.0"' "$inbox_app_root/package.json" || \
   fail 'email inbox app twenty-sdk pin is not the approved server-family release'
-grep -Fq '"twenty-client-sdk": "2.55.0"' "$inbox_app_root/package.json" || \
+grep -Fq '"twenty-client-sdk": "2.74.0"' "$inbox_app_root/package.json" || \
   fail 'email inbox app client SDK pin is not the approved server-family release'
 grep -Fq 'defineApplication({' "$inbox_app_root/src/application.config.ts" || \
   fail 'email inbox app manifest must define the application explicitly'
@@ -468,7 +468,7 @@ grep -Fq 'defineApplication({' "$inbox_app_root/src/application.config.ts" || \
 # without a non-empty yarn.lock, which it only packages for upload. This app
 # has no runtime dependencies and is installed with npm, so the build runs in
 # a scratch copy with a placeholder lockfile; never apply from that copy.
-grep -Fq '"twenty": "2.55.0"' "$inbox_app_root/package.json" || \
+grep -Fq '"twenty": "2.74.0"' "$inbox_app_root/package.json" || \
   fail 'email inbox app twenty CLI pin is not the approved server-family release'
 inbox_build_dir="$(mktemp -d)"
 trap 'rm -rf "$inbox_build_dir"' EXIT

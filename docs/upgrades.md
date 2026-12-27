@@ -36,3 +36,21 @@ Messaging schema or API breakage must fail closed in the email-inbox connector: 
 Review PostgreSQL 16 and Redis 7.2 patch/security notes at least monthly and on relevant security advisories. Before applying a data-service patch, confirm current PITR and snapshots, exercise recovery in an isolated environment, and test the patch against a restored CRM dataset. Apply it in a maintenance window and verify connectivity, persistence, queues, and recovery coverage afterward.
 
 PostgreSQL stays on Railway's supported `postgres-ssl:16` major tag so pgBackRest rebuilds and fixes remain supported. Inspect each Railway image change before rollout. Redis remains pinned to an explicit 7.2 patch tag and digest; update both through a reviewed change. Never automatically cross a PostgreSQL, Redis major, or Redis minor boundary.
+
+## v2.55 → v2.74: one-time steps
+
+Twenty v2.74.0 accepts a direct upgrade from v2.55.0 (`TWENTY_CROSS_UPGRADE_SUPPORTED_VERSIONS` covers it), so #124, #128 and #130 are superseded rather than prerequisites. The jump drops columns and objects, so the rollback boundary is a database restore, and it was rehearsed on an isolated restore before merge. Three behavior changes need operator steps, in this order:
+
+1. **Back up first.** Confirm PITR coverage and take a logical dump of the `railway` database into `~/backups/rizvanolli-crm/`.
+2. **Rename the custom Call object while still on v2.55.** v2.72 adds standard `call`, `callParticipant` and `callTarget` objects and renames any custom object already using those names to `callOld` ("Call (Old)"). Rename ours first, with the call connector and recording ingest paused: in Settings → Data model, or with the metadata `updateOneObject` mutation, set object `1364304b-56de-493e-9566-5ada96419151` to `nameSingular: phoneCall`, `namePlural: phoneCalls`, labels Phone call / Phone calls, `isLabelSyncedWithName: false`. Twenty renames the table to `_phoneCall` and the morph relations to `targetPhoneCall`. Both Easybell services already query `phoneCalls`.
+3. **Grant the Email Inbox Connector role Company read.** v2.74 rejects a relation to a record the writer cannot read, and the connector links each Email to the counterparty's Company. Use the full-array read-modify-write procedure for role `f88b7163-e6aa-4888-8bfa-d44c78507f74`: keep every existing override and add Company read only.
+4. **Set `APPROVED_MESSAGE_CHANNEL_IDS`** on the email-inbox connector to the channels whose owners announced workspace-wide sharing and set `Everything` (see `docs/email-inbox.md`). v2.74 no longer masks subjects or bodies for an all-messages API key, so without this list the connector refuses to sync.
+5. Merge. Follow the normal path above: after the first server `SUCCESS`, redeploy the server and then the worker. Then run `yarn command:prod upgrade:status --failed-only` in the server shell; it must report `0 failed`. Then the connector smoke check.
+
+The rehearsal (2026-12-27, isolated Docker network with no egress, restored production dump, fresh secrets) recorded:
+- a clean upgrade, `Workspaces: 1 up to date, 0 failed`, and no ERROR lines in server or worker logs;
+- no `callOld`, and record counts unchanged;
+- the call connector creating and updating a `phoneCall`, and the recording ingest correlating, completing and attaching an idempotent follow-up task to it;
+- the email-inbox connector failing closed with `channel_not_approved` on a METADATA channel and copying none of its mail, then projecting all 436 source messages once both channels were approved;
+- a control run without step 2, which produced `callOld`.
+
