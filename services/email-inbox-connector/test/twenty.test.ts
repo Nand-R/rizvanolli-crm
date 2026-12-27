@@ -135,7 +135,7 @@ test("associations are paged ascending from the cursor timestamp with gte", asyn
     requests.push(request(init));
     return response({
       messageChannelMessageAssociations: connection(
-        [{ createdAt: "2026-08-18T10:00:00.000Z", direction: "INCOMING", id: "a", messageId }],
+        [{ createdAt: "2026-08-18T10:00:00.000Z", direction: "INCOMING", id: "a", messageChannelId: "cccccccc-1111-4111-8111-111111111111", messageId }],
         { endCursor: "cursor-1", hasNextPage: true },
       ),
     });
@@ -146,6 +146,7 @@ test("associations are paged ascending from the cursor timestamp with gte", asyn
     createdAt: "2026-08-18T10:00:00.000Z",
     direction: "INCOMING",
     id: "a",
+    messageChannelId: "cccccccc-1111-4111-8111-111111111111",
     messageId,
   }]);
   assert.equal(page.hasNextPage, true);

@@ -14,7 +14,7 @@ import type {
  */
 const MAX_RESPONSE_RECORDS = 200;
 
-const ASSOCIATION_NODE = "id createdAt direction messageId";
+const ASSOCIATION_NODE = "id createdAt direction messageChannelId messageId";
 const MESSAGE_NODE = "id isDraft messageCampaignId messageThreadId receivedAt subject text";
 const PARTICIPANT_NODE = "id messageId handle displayName role personId workspaceMemberId";
 const EMAIL_NODE = `
@@ -554,6 +554,7 @@ function toAssociation(node: Record<string, unknown>): SourceAssociation {
     createdAt: stringProperty(node, "createdAt"),
     direction: stringProperty(node, "direction"),
     id: stringProperty(node, "id"),
+    messageChannelId: stringProperty(node, "messageChannelId"),
     messageId: stringProperty(node, "messageId"),
   };
 }

@@ -17,6 +17,7 @@ const managed = [
   "REDIS_URL",
   "TWENTY_API_KEY",
   "TWENTY_BASE_URL",
+  "APPROVED_MESSAGE_CHANNEL_IDS",
 ] as const;
 
 function withEnvironment(values: Record<string, string | undefined>, run: () => void): void {
@@ -41,6 +42,7 @@ const enabled = {
   REDIS_URL: "redis://example.invalid",
   TWENTY_API_KEY: "test-only-api-key",
   TWENTY_BASE_URL: "https://crm.example.invalid",
+  APPROVED_MESSAGE_CHANNEL_IDS: "cccccccc-1111-4111-8111-111111111111",
 };
 
 test("defaults to a staged, disabled connector with the documented defaults", () => {
@@ -67,6 +69,23 @@ test("requires Redis and Twenty credentials only when sync is enabled", () => {
   });
   withEnvironment({ EMAIL_SYNC_ENABLED: "true", REDIS_URL: "redis://example.invalid" }, () => {
     assert.throws(() => loadConfig(), /TWENTY_API_KEY is required/);
+  });
+});
+
+test("sync requires a valid list of approved message channels", () => {
+  withEnvironment({ ...enabled, APPROVED_MESSAGE_CHANNEL_IDS: undefined }, () => {
+    assert.throws(() => loadConfig(), /APPROVED_MESSAGE_CHANNEL_IDS is required when EMAIL_SYNC_ENABLED=true/);
+  });
+  for (const invalid of [" , ", "not-a-uuid", "cccccccc-1111-4111-8111-111111111111,everything"]) {
+    withEnvironment({ ...enabled, APPROVED_MESSAGE_CHANNEL_IDS: invalid }, () => {
+      assert.throws(() => loadConfig(), /APPROVED_MESSAGE_CHANNEL_IDS must/);
+    });
+  }
+  withEnvironment({ ...enabled, APPROVED_MESSAGE_CHANNEL_IDS: " CCCCCCCC-1111-4111-8111-111111111111 , dddddddd-1111-4111-8111-111111111111 " }, () => {
+    assert.deepEqual(
+      [...(loadConfig().approvedMessageChannelIds ?? [])],
+      ["cccccccc-1111-4111-8111-111111111111", "dddddddd-1111-4111-8111-111111111111"],
+    );
   });
 });
 

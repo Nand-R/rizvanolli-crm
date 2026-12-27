@@ -14,6 +14,7 @@ export interface SourceAssociation {
   createdAt: string;
   direction: string;
   id: string;
+  messageChannelId: string;
   messageId: string;
 }
 
