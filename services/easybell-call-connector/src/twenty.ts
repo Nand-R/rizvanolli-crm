@@ -9,8 +9,8 @@ import {
 } from "./phone.js";
 
 const FIND_CALLS = `
-query FindCallsByProviderKey($filter: CallFilterInput!, $limit: Int!) {
-  calls(filter: $filter, first: $limit) {
+query FindCallsByProviderKey($filter: PhoneCallFilterInput!, $limit: Int!) {
+  phoneCalls(filter: $filter, first: $limit) {
     edges { node { id } }
   }
 }`;
@@ -55,8 +55,8 @@ query FindCompaniesForCallMatching($lastCursor: String, $limit: Int!) {
 }`;
 
 const FIND_LINKED_CALLS = `
-query FindLinkedCallsForNumber($filter: CallFilterInput!, $limit: Int!, $lastCursor: String) {
-  calls(filter: $filter, first: $limit, after: $lastCursor, orderBy: [{ endedAt: DescNullsLast }]) {
+query FindLinkedCallsForNumber($filter: PhoneCallFilterInput!, $limit: Int!, $lastCursor: String) {
+  phoneCalls(filter: $filter, first: $limit, after: $lastCursor, orderBy: [{ endedAt: DescNullsLast }]) {
     edges { node { id providerCallKey personId companyId } }
     pageInfo { hasNextPage endCursor }
   }
@@ -65,13 +65,13 @@ query FindLinkedCallsForNumber($filter: CallFilterInput!, $limit: Int!, $lastCur
 const MAX_LINKED_HISTORY_PAGES = 5;
 
 const CREATE_CALL = `
-mutation CreateEasybellCall($input: CallCreateInput!) {
-  createCall(data: $input) { id }
+mutation CreateEasybellCall($input: PhoneCallCreateInput!) {
+  createPhoneCall(data: $input) { id }
 }`;
 
 const UPDATE_CALL = `
-mutation UpdateEasybellCall($id: UUID!, $input: CallUpdateInput!) {
-  updateCall(id: $id, data: $input) { id }
+mutation UpdateEasybellCall($id: UUID!, $input: PhoneCallUpdateInput!) {
+  updatePhoneCall(id: $id, data: $input) { id }
 }`;
 
 export class TwentyRequestError extends Error {
@@ -129,13 +129,13 @@ export class TwentyClient {
     const existingId = existingIds[0];
     if (existingId) {
       const data = await this.graphql(UPDATE_CALL, { id: existingId, input: toCallInput(call) });
-      requireMutationId(data, "updateCall");
+      requireMutationId(data, "updatePhoneCall");
       return "updated";
     }
     const data = await this.graphql(CREATE_CALL, {
       input: { ...toCallInput(call), name: initialCallName(call.status) },
     });
-    requireMutationId(data, "createCall");
+    requireMutationId(data, "createPhoneCall");
     return "created";
   }
 
@@ -164,7 +164,7 @@ export class TwentyClient {
         lastCursor,
         limit: 60,
       });
-      const connection = recordProperty(data, "calls");
+      const connection = recordProperty(data, "phoneCalls");
       for (const edge of arrayProperty(connection, "edges")) {
         const node = recordProperty(edge, "node");
         // The Call being re-synchronized must not vouch for itself.
@@ -199,7 +199,7 @@ export class TwentyClient {
       filter: { providerCallKey: { eq: providerCallKey } },
       limit: 2,
     });
-    const calls = recordProperty(data, "calls");
+    const calls = recordProperty(data, "phoneCalls");
     const edges = arrayProperty(calls, "edges");
     return edges.map((edge) => stringProperty(recordProperty(edge, "node"), "id"));
   }

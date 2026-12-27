@@ -1,6 +1,6 @@
 # Easybell call connector
 
-The private `easybell-call-connector` service consumes Easybell AMI events and synchronizes one Twenty `Call` for each logical telephone call. It never receives public traffic, logs authenticated frames or phone numbers, or creates People or Companies.
+The private `easybell-call-connector` service consumes Easybell AMI events and synchronizes one Twenty `Call` for each logical telephone call. Since the v2.74 upgrade the custom object's API name is `phoneCall` (`phoneCalls`, label Phone call); Twenty v2.72 introduced its own standard `call` object, which this service never writes. It never receives public traffic, logs authenticated frames or phone numbers, or creates People or Companies.
 
 The approved implementation issue is [Kanaliseren/rizvanolli-crm#28](https://github.com/Kanaliseren/rizvanolli-crm/issues/28). Do not add provider credentials, captured raw frames, phone numbers, internal-number maps, or API keys to the issue or repository.
 

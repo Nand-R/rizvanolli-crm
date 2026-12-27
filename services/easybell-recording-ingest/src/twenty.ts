@@ -13,8 +13,8 @@ import type { SpeakerLabels } from "./transcript.js";
 import { ProviderError } from "./retry.js";
 
 const FIND_CALLS = `
-query FindRecordingCallCandidates($filter: CallFilterInput!, $limit: Int!, $lastCursor: String) {
-  calls(filter: $filter, first: $limit, after: $lastCursor, orderBy: [{ endedAt: AscNullsLast }, { id: AscNullsLast }]) {
+query FindRecordingCallCandidates($filter: PhoneCallFilterInput!, $limit: Int!, $lastCursor: String) {
+  phoneCalls(filter: $filter, first: $limit, after: $lastCursor, orderBy: [{ endedAt: AscNullsLast }, { id: AscNullsLast }]) {
     edges {
       node {
         id providerCallKey providerCallId internalExtension durationSeconds
@@ -28,13 +28,13 @@ query FindRecordingCallCandidates($filter: CallFilterInput!, $limit: Int!, $last
 }`;
 
 const UPDATE_CALL = `
-mutation UpdateRecordingCall($id: UUID!, $input: CallUpdateInput!) {
-  updateCall(id: $id, data: $input) { id }
+mutation UpdateRecordingCall($id: UUID!, $input: PhoneCallUpdateInput!) {
+  updatePhoneCall(id: $id, data: $input) { id }
 }`;
 
 const FIND_TASK_TARGETS = `
 query FindRecordingCallTaskTargets($callId: UUID!) {
-  taskTargets(filter: { targetCallId: { eq: $callId } }, first: 1) {
+  taskTargets(filter: { targetPhoneCallId: { eq: $callId } }, first: 1) {
     edges { node { id } }
   }
 }`;
@@ -80,13 +80,13 @@ const candidateSchema = z.object({
 });
 
 const callsResponseSchema = z.object({
-  calls: z.object({
+  phoneCalls: z.object({
     edges: z.array(z.object({ node: candidateSchema })),
     pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
   }),
 });
 
-const mutationResponseSchema = z.object({ updateCall: z.object({ id: z.string().uuid() }) });
+const mutationResponseSchema = z.object({ updatePhoneCall: z.object({ id: z.string().uuid() }) });
 const taskTargetsResponseSchema = z.object({
   taskTargets: z.object({ edges: z.array(z.object({ node: z.object({ id: z.string().uuid() }) })) }),
 });
@@ -151,10 +151,10 @@ export class TwentyClient {
       });
       const parsed = callsResponseSchema.safeParse(data);
       if (!parsed.success) throw new ProviderError("twenty_invalid_candidates", true);
-      candidates.push(...parsed.data.calls.edges.map((edge) => edge.node));
+      candidates.push(...parsed.data.phoneCalls.edges.map((edge) => edge.node));
       if (candidates.length > 600) throw new ProviderError("twenty_candidate_window_too_large", false);
-      if (!parsed.data.calls.pageInfo.hasNextPage) return candidates;
-      const cursor = parsed.data.calls.pageInfo.endCursor;
+      if (!parsed.data.phoneCalls.pageInfo.hasNextPage) return candidates;
+      const cursor = parsed.data.phoneCalls.pageInfo.endCursor;
       if (!cursor || seen.has(cursor)) throw new ProviderError("twenty_invalid_pagination", false);
       seen.add(cursor);
       lastCursor = cursor;
@@ -248,7 +248,7 @@ export class TwentyClient {
       createdCount += 1;
       if (!created.success) throw new ProviderError("twenty_invalid_task_mutation", true);
       const taskId = created.data.createTask.id;
-      const targets: Record<string, string>[] = [{ targetCallId: context.callId }];
+      const targets: Record<string, string>[] = [{ targetPhoneCallId: context.callId }];
       if (context.personId) targets.push({ targetPersonId: context.personId });
       if (context.companyId) targets.push({ targetCompanyId: context.companyId });
       for (const target of targets) {

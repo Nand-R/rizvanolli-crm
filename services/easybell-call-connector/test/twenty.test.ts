@@ -42,10 +42,10 @@ test("creates a Call linked to the one exact Person and its Company", async () =
       const body = request(init);
       requests.push(body);
       if (body.query.includes("FindCallsByProviderKey")) {
-        return response({ calls: { edges: [] } });
+        return response({ phoneCalls: { edges: [] } });
       }
       if (body.query.includes("FindLinkedCallsForNumber")) {
-        return response({ calls: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } });
+        return response({ phoneCalls: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } });
       }
       if (body.query.includes("FindPeopleForCallMatching")) {
         return response({
@@ -67,7 +67,7 @@ test("creates a Call linked to the one exact Person and its Company", async () =
           },
         });
       }
-      return response({ createCall: { id: "call-1" } });
+      return response({ createPhoneCall: { id: "call-1" } });
     },
   });
 
@@ -93,10 +93,10 @@ test("falls back to the exact Company phone when no Person matches", async () =>
       const body = request(init);
       requests.push(body);
       if (body.query.includes("FindCallsByProviderKey")) {
-        return response({ calls: { edges: [] } });
+        return response({ phoneCalls: { edges: [] } });
       }
       if (body.query.includes("FindLinkedCallsForNumber")) {
-        return response({ calls: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } });
+        return response({ phoneCalls: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } });
       }
       if (body.query.includes("FindPeopleForCallMatching")) {
         return response({ people: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } });
@@ -120,7 +120,7 @@ test("falls back to the exact Company phone when no Person matches", async () =>
           },
         });
       }
-      return response({ createCall: { id: "call-1" } });
+      return response({ createPhoneCall: { id: "call-1" } });
     },
   });
 
@@ -152,10 +152,10 @@ test("ambiguous People are terminal and never fall through to Companies", async 
       const body = request(init);
       requests.push(body);
       if (body.query.includes("FindCallsByProviderKey")) {
-        return response({ calls: { edges: [] } });
+        return response({ phoneCalls: { edges: [] } });
       }
       if (body.query.includes("FindLinkedCallsForNumber")) {
-        return response({ calls: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } });
+        return response({ phoneCalls: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } });
       }
       if (body.query.includes("FindPeopleForCallMatching")) {
         return response({
@@ -168,7 +168,7 @@ test("ambiguous People are terminal and never fall through to Companies", async 
           },
         });
       }
-      return response({ createCall: { id: "call-1" } });
+      return response({ createPhoneCall: { id: "call-1" } });
     },
   });
 
@@ -195,10 +195,10 @@ test("an uncertain create response retries through lookup and update, never a se
       if (body.query.includes("FindCallsByProviderKey")) {
         operations.push("lookup");
         lookup += 1;
-        return response({ calls: { edges: lookup === 1 ? [] : [{ node: { id: "call-1" } }] } });
+        return response({ phoneCalls: { edges: lookup === 1 ? [] : [{ node: { id: "call-1" } }] } });
       }
       if (body.query.includes("FindLinkedCallsForNumber")) {
-        return response({ calls: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } });
+        return response({ phoneCalls: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } } });
       }
       if (body.query.includes("FindPeopleForCallMatching")) {
         operations.push("people");
@@ -214,7 +214,7 @@ test("an uncertain create response retries through lookup and update, never a se
       }
       operations.push("update");
       updateInput = body.variables.input as Record<string, unknown>;
-      return response({ updateCall: { id: "call-1" } });
+      return response({ updatePhoneCall: { id: "call-1" } });
     },
   });
 
@@ -234,7 +234,7 @@ test("multiple existing Calls for one provider key require reconciliation", asyn
     baseUrl: "https://crm.example.invalid",
     defaultCountry: "NL",
     fetchImpl: async () => response({
-      calls: { edges: [{ node: { id: "call-1" } }, { node: { id: "call-2" } }] },
+      phoneCalls: { edges: [{ node: { id: "call-1" } }, { node: { id: "call-2" } }] },
     }),
   });
   await assert.rejects(client.synchronize(envelope), (error: unknown) =>
@@ -254,8 +254,8 @@ test("anonymous Calls skip Person data and remain unlinked", async () => {
       const body = request(init);
       requests.push(body);
       return body.query.includes("FindCallsByProviderKey")
-        ? response({ calls: { edges: [] } })
-        : response({ createCall: { id: "call-1" } });
+        ? response({ phoneCalls: { edges: [] } })
+        : response({ createPhoneCall: { id: "call-1" } });
     },
   });
   await client.synchronize({
@@ -280,7 +280,7 @@ function historyClient(linked: Array<{ companyId: string | null; personId: strin
     fetchImpl: async (_input, init) => {
       const body = request(init);
       requests.push(body);
-      if (body.query.includes("FindCallsByProviderKey")) return response({ calls: { edges: [] } });
+      if (body.query.includes("FindCallsByProviderKey")) return response({ phoneCalls: { edges: [] } });
       if (body.query.includes("FindPeopleForCallMatching")) {
         return response({ people: { edges: [
           { cursor: "p", node: { id: "person-9", companyId: "company-9", phones: null } },
@@ -296,14 +296,14 @@ function historyClient(linked: Array<{ companyId: string | null; personId: strin
         const start = body.variables.lastCursor ? Number(String(body.variables.lastCursor).slice(7)) : 0;
         const slice = linked.slice(start, start + pageSize);
         const hasNextPage = start + pageSize < linked.length;
-        return response({ calls: {
+        return response({ phoneCalls: {
           edges: slice.map((node, index) => ({
             node: { id: `call-${start + index}`, providerCallKey: node.providerCallKey ?? `key-${start + index}`, ...node },
           })),
           pageInfo: { hasNextPage, endCursor: hasNextPage ? `cursor-${start + pageSize}` : null },
         } });
       }
-      return response({ createCall: { id: "call-new" } });
+      return response({ createPhoneCall: { id: "call-new" } });
     },
   });
 }
@@ -363,13 +363,13 @@ test("never consults history when the phone fields already matched a Person", as
     fetchImpl: async (_input, init) => {
       const body = request(init);
       requests.push(body);
-      if (body.query.includes("FindCallsByProviderKey")) return response({ calls: { edges: [] } });
+      if (body.query.includes("FindCallsByProviderKey")) return response({ phoneCalls: { edges: [] } });
       if (body.query.includes("FindPeopleForCallMatching")) {
         return response({ people: { edges: [{ cursor: "p", node: { id: "person-1", companyId: null, phones: {
           primaryPhoneNumber: ["202", "555", "0123"].join(""), primaryPhoneCallingCode: "+1", primaryPhoneCountryCode: "US", additionalPhones: null,
         } } }], pageInfo: { hasNextPage: false, endCursor: null } } });
       }
-      return response({ createCall: { id: "call-new" } });
+      return response({ createPhoneCall: { id: "call-new" } });
     },
   });
   await client.synchronize(envelope);
