@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-expected_image='twentycrm/twenty:v2.55.0@sha256:5afac62daadedf25525fda6cb1c8df865272a14c87a658bf3df8f03fe30f9946'
+expected_image='twentycrm/twenty:v2.74.0@sha256:b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170'
 server_dockerfile="$repo_root/services/server/Dockerfile"
 worker_dockerfile="$repo_root/services/worker/Dockerfile"
 bridge_root="$repo_root/services/email-bridge"
@@ -182,7 +182,7 @@ for redis_setting in \
   grep -Fq -- "$redis_setting" "$repo_root/docs/bootstrap.md" || fail "missing Redis runtime setting: $redis_setting"
 done
 
-expected_source_path='/blob/twenty/v2.55.0/packages/twenty-server/src/engine/core-modules/file-storage/file-storage-driver.factory.ts'
+expected_source_path='/blob/twenty/v2.74.0/packages/twenty-server/src/engine/core-modules/file-storage/file-storage-driver.factory.ts'
 for evidence_doc in "$repo_root/README.md" "$repo_root/docs/bootstrap.md"; do
   grep -Fq "$expected_source_path" "$evidence_doc" || fail "invalid tagged Twenty source link in ${evidence_doc#"$repo_root/"}"
 done
@@ -434,9 +434,9 @@ for required_inbox_contract in \
 done
 grep -Fq 'FORCE_RECONCILE` is unset' "$inbox_runbook" || \
   fail 'email inbox runbook must check force authorization after Redis loss'
-grep -Fq '"twenty-sdk": "2.55.0"' "$inbox_app_root/package.json" || \
+grep -Fq '"twenty-sdk": "2.74.0"' "$inbox_app_root/package.json" || \
   fail 'email inbox app twenty-sdk pin is not the approved server-family release'
-grep -Fq '"twenty-client-sdk": "2.55.0"' "$inbox_app_root/package.json" || \
+grep -Fq '"twenty-client-sdk": "2.74.0"' "$inbox_app_root/package.json" || \
   fail 'email inbox app client SDK pin is not the approved server-family release'
 grep -Fq 'defineApplication({' "$inbox_app_root/src/application.config.ts" || \
   fail 'email inbox app manifest must define the application explicitly'
@@ -468,7 +468,7 @@ grep -Fq 'defineApplication({' "$inbox_app_root/src/application.config.ts" || \
 # without a non-empty yarn.lock, which it only packages for upload. This app
 # has no runtime dependencies and is installed with npm, so the build runs in
 # a scratch copy with a placeholder lockfile; never apply from that copy.
-grep -Fq '"twenty": "2.55.0"' "$inbox_app_root/package.json" || \
+grep -Fq '"twenty": "2.74.0"' "$inbox_app_root/package.json" || \
   fail 'email inbox app twenty CLI pin is not the approved server-family release'
 inbox_build_dir="$(mktemp -d)"
 trap 'rm -rf "$inbox_build_dir"' EXIT

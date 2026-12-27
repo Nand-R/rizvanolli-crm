@@ -43,8 +43,11 @@ try {
   } else {
     const twentyApiKey = config.twentyApiKey;
     const twentyBaseUrl = config.twentyBaseUrl;
-    if (!twentyApiKey || !twentyBaseUrl) {
-      throw new Error("TWENTY_API_KEY and TWENTY_BASE_URL are required for reproject-all");
+    const approvedMessageChannelIds = config.approvedMessageChannelIds;
+    if (!twentyApiKey || !twentyBaseUrl || !approvedMessageChannelIds) {
+      throw new Error(
+        "TWENTY_API_KEY, TWENTY_BASE_URL and APPROVED_MESSAGE_CHANNEL_IDS are required for reproject-all",
+      );
     }
     const client = new TwentyClient({
       apiKey: twentyApiKey,
@@ -57,6 +60,7 @@ try {
       client,
       refreshWindowDays: config.refreshWindowDays,
       syncer: new EmailSyncer({
+        approvedMessageChannelIds,
         bodyMaxBytes: config.bodyMaxBytes,
         client,
         pageSize: config.pageSize,

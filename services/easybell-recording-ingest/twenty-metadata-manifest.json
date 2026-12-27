@@ -1,7 +1,7 @@
 {
   "object": {
     "id": "1364304b-56de-493e-9566-5ada96419151",
-    "name": "call"
+    "name": "phoneCall"
   },
   "preserveLegacyFields": [
     {
@@ -102,7 +102,7 @@
     "label": "Easybell recording ingest",
     "settingsAndMetadata": false,
     "objectPermissions": {
-      "call": { "read": true, "create": false, "update": true, "delete": false, "destroy": false },
+      "phoneCall": { "read": true, "create": false, "update": true, "delete": false, "destroy": false },
       "person": { "read": true, "create": false, "update": false, "delete": false, "destroy": false },
       "company": { "read": true, "create": false, "update": false, "delete": false, "destroy": false },
       "task": { "read": false, "create": false, "update": false, "delete": false, "destroy": false }

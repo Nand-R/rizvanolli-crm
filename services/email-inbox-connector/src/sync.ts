@@ -88,6 +88,7 @@ type SyncStateStore = Pick<
 >;
 
 export interface EmailSyncerOptions {
+  approvedMessageChannelIds: ReadonlySet<string>;
   batchSize?: number;
   bodyMaxBytes: number;
   client: SyncClient;
@@ -187,11 +188,22 @@ function handlesOf(participants: SourceParticipant[]): string[] {
  */
 const REDACTION_SENTINEL = "FIELD_RESTRICTED_ADDITIONAL_PERMISSIONS_REQUIRED";
 
-export function projectEmail(
-  join: MessageJoin,
-  options: { bodyMaxBytes: number; companyByPersonId: Map<string, string | null> },
-): ProjectedEmail {
+export interface ProjectionOptions {
+  approvedMessageChannelIds: ReadonlySet<string>;
+  bodyMaxBytes: number;
+  companyByPersonId: Map<string, string | null>;
+}
+
+export function projectEmail(join: MessageJoin, options: ProjectionOptions): ProjectedEmail {
   const { associations, message, participants } = join;
+  // Since Twenty v2.74 the API returns full content for every channel, so the
+  // sentinel below no longer fires on its own. Consent now comes from the
+  // operator's approved-channel list: a message reached only through
+  // unapproved channels is a permission fault and fails closed connector-wide,
+  // exactly as a redacted read did.
+  if (!associations.some((association) => options.approvedMessageChannelIds.has(association.messageChannelId.toLowerCase()))) {
+    throw new TwentyRequestError("channel_not_approved", false);
+  }
   if (message.subject === REDACTION_SENTINEL || message.text === REDACTION_SENTINEL) {
     throw new TwentyRequestError("content_redacted", false);
   }
@@ -553,6 +565,7 @@ export class EmailSyncer {
     const join = context.joins.get(messageId);
     if (!join) throw new TwentyRequestError("missing_source_message", false);
     const projected = projectEmail(join, {
+      approvedMessageChannelIds: this.options.approvedMessageChannelIds,
       bodyMaxBytes: this.options.bodyMaxBytes,
       companyByPersonId: context.companyByPersonId,
     });

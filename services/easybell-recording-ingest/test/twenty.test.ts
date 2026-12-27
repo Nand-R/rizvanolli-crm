@@ -17,7 +17,7 @@ test("queries conservative existing-Call metadata and never exposes a create ope
     baseUrl: "https://crm.example.invalid",
     fetchImpl: async (_url, init) => {
       request = JSON.parse(String(init?.body)) as GraphqlRequest;
-      return response({ calls: { edges: [{ node: {
+      return response({ phoneCalls: { edges: [{ node: {
         answeredAt: "2026-08-27T10:00:00.000Z",
         companyId: null,
         durationSeconds: 60,
@@ -42,7 +42,7 @@ test("queries conservative existing-Call metadata and never exposes a create ope
   assert.ok(request);
   assert.match(request.query, /FindRecordingCallCandidates/);
   assert.match(request.query, /person \{ name \{ firstName lastName \} \}/);
-  assert.doesNotMatch(request.query, /createCall|people\s*\(|companies\s*\(/);
+  assert.doesNotMatch(request.query, /createPhoneCall|people\s*\(|companies\s*\(/);
   const filter = request.variables.filter as { and: Array<Record<string, Record<string, unknown>>> };
   const endedAtOperators = filter.and
     .filter((condition) => condition.endedAt)
@@ -59,7 +59,7 @@ test("completes only the existing Call with the reviewed structured fields", asy
     baseUrl: "https://crm.example.invalid",
     fetchImpl: async (_url, init) => {
       request = JSON.parse(String(init?.body)) as GraphqlRequest;
-      return response({ updateCall: { id: uuid } });
+      return response({ updatePhoneCall: { id: uuid } });
     },
   });
   const summary: CallSummary = {
@@ -95,7 +95,7 @@ test("completes only the existing Call with the reviewed structured fields", asy
     summary: { markdown: "rendered summary" },
     transcript: { markdown: "labelled transcript" },
   });
-  assert.doesNotMatch(request.query, /createCall/);
+  assert.doesNotMatch(request.query, /createPhoneCall/);
 });
 
 test("stores the neutral transcript with Twenty's rich-text input shape", async () => {
@@ -105,7 +105,7 @@ test("stores the neutral transcript with Twenty's rich-text input shape", async 
     baseUrl: "https://crm.example.invalid",
     fetchImpl: async (_url, init) => {
       request = JSON.parse(String(init?.body)) as GraphqlRequest;
-      return response({ updateCall: { id: uuid } });
+      return response({ updatePhoneCall: { id: uuid } });
     },
   });
 
@@ -139,8 +139,8 @@ test("paginates the entire candidate window before correlation can decide", asyn
     fetchImpl: async () => {
       page += 1;
       return page === 1
-        ? response({ calls: { edges: [{ node }], pageInfo: { hasNextPage: true, endCursor: "next" } } })
-        : response({ calls: { edges: [{ node: { ...node, id: "22222222-2222-4222-8222-222222222222" } }], pageInfo: { hasNextPage: false, endCursor: null } } });
+        ? response({ phoneCalls: { edges: [{ node }], pageInfo: { hasNextPage: true, endCursor: "next" } } })
+        : response({ phoneCalls: { edges: [{ node: { ...node, id: "22222222-2222-4222-8222-222222222222" } }], pageInfo: { hasNextPage: false, endCursor: null } } });
     },
   });
   const candidates = await client.findCandidates({ extensions: ["employee-a"], uploadedAt: "2026-08-27T10:01:10.000Z" });
@@ -256,7 +256,7 @@ test("creates one linked Task per owned action item, earliest deadline first", a
   const targets = requests.filter((request) => /createTaskTarget\(/.test(request.query)).map((request) => request.variables.input as Record<string, unknown>);
   assert.equal(targets.length, 9);
   assert.deepEqual(targets.slice(0, 3), [
-    { taskId: "44444441-4444-4444-8444-444444444444", targetCallId: uuid },
+    { taskId: "44444441-4444-4444-8444-444444444444", targetPhoneCallId: uuid },
     { taskId: "44444441-4444-4444-8444-444444444444", targetPersonId: personId },
     { taskId: "44444441-4444-4444-8444-444444444444", targetCompanyId: companyId },
   ]);
@@ -379,7 +379,7 @@ test("records a non-conversation as an unanswered Call with a neutral transcript
       const request = JSON.parse(String(init?.body)) as GraphqlRequest;
       input = request.variables.input as Record<string, unknown>;
       assert.equal(request.variables.id, uuid);
-      return response({ updateCall: { id: uuid } });
+      return response({ updatePhoneCall: { id: uuid } });
     },
   });
   await client.completeNonConversation(uuid, {

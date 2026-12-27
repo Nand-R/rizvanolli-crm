@@ -2,6 +2,8 @@
 
 The `easybell-recording-ingest` service is the only public ingress added for call recording. Easybell's public documentation says the iOS app uploads one completed multichannel WAV with HTTP `PUT`, while the production iOS build observed during the controlled rollout used `POST`. The service accepts both methods through the same authenticated handler, stores the recording privately, correlates it to exactly one existing AMI-created Twenty Call, transcribes it through Deepgram EU, summarizes it through private CLIProxyAPI, updates that Call, optionally creates linked follow-up Tasks, and deletes the exact S3 object version. It never creates Calls, People, Companies, or a permanent recording reference.
 
+It updates the custom `phoneCall` object (API names `phoneCalls`, `updatePhoneCall`, task link `targetPhoneCallId`), renamed from `call` before the Twenty v2.74 upgrade so Twenty's standard `call` object, added in v2.72, cannot take its name.
+
 ## Fixed boundaries
 
 - One Railway replica in Amsterdam. Only this service receives a new public HTTP domain; the AMI connector, CLIProxyAPI, Redis, S3, databases, Twenty worker, email connectors, and bridge remain private.

@@ -33,7 +33,8 @@ if (!config.emailSyncEnabled) {
   const redisUrl = config.redisUrl;
   const twentyApiKey = config.twentyApiKey;
   const twentyBaseUrl = config.twentyBaseUrl;
-  if (!redisUrl || !twentyApiKey || !twentyBaseUrl) {
+  const approvedMessageChannelIds = config.approvedMessageChannelIds;
+  if (!redisUrl || !twentyApiKey || !twentyBaseUrl || !approvedMessageChannelIds) {
     throw new Error("Email synchronization configuration is incomplete");
   }
 
@@ -64,6 +65,7 @@ if (!config.emailSyncEnabled) {
     pageSize: config.pageSize,
   });
   const syncer = new EmailSyncer({
+    approvedMessageChannelIds,
     bodyMaxBytes: config.bodyMaxBytes,
     client,
     pageSize: config.pageSize,

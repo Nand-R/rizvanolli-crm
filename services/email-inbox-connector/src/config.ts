@@ -1,4 +1,5 @@
 export interface Config {
+  approvedMessageChannelIds?: ReadonlySet<string>;
   bodyMaxBytes: number;
   deleteGuardPct: number;
   emailSyncEnabled: boolean;
@@ -92,6 +93,25 @@ function parseForceReconcile(): string | undefined {
   return value;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The message channels whose owners have announced workspace-wide sharing and
+ * set their channel to `Everything`. Since Twenty v2.74 an API key that reads
+ * all messages receives full subjects and bodies regardless of channel
+ * visibility, and the core API does not expose a channel's visibility to API
+ * keys, so this list is the connector's only evidence of owner consent. A
+ * message is projected only when one of its channels is listed here.
+ */
+function parseApprovedMessageChannelIds(raw: string): ReadonlySet<string> {
+  const ids = raw.split(",").map((id) => id.trim().toLowerCase()).filter((id) => id.length > 0);
+  if (ids.length === 0) throw new Error("APPROVED_MESSAGE_CHANNEL_IDS must list at least one channel");
+  for (const id of ids) {
+    if (!UUID.test(id)) throw new Error("APPROVED_MESSAGE_CHANNEL_IDS must be comma-separated message channel UUIDs");
+  }
+  return new Set(ids);
+}
+
 function parseTwentyBaseUrl(raw: string): string {
   let url: URL;
   try {
@@ -118,7 +138,13 @@ export function loadConfig(): Config {
   const redisUrl = emailSyncEnabled ? required("REDIS_URL") : optional("REDIS_URL");
   const twentyApiKey = emailSyncEnabled ? required("TWENTY_API_KEY") : optional("TWENTY_API_KEY");
   const rawBaseUrl = emailSyncEnabled ? required("TWENTY_BASE_URL") : optional("TWENTY_BASE_URL");
+  const rawApprovedChannels = emailSyncEnabled
+    ? required("APPROVED_MESSAGE_CHANNEL_IDS")
+    : optional("APPROVED_MESSAGE_CHANNEL_IDS");
   const syncConfig = {
+    ...(rawApprovedChannels
+      ? { approvedMessageChannelIds: parseApprovedMessageChannelIds(rawApprovedChannels) }
+      : {}),
     ...(redisUrl ? { redisUrl } : {}),
     ...(twentyApiKey ? { twentyApiKey } : {}),
     ...(rawBaseUrl ? { twentyBaseUrl: parseTwentyBaseUrl(rawBaseUrl) } : {}),

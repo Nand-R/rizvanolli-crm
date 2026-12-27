@@ -105,7 +105,7 @@ Google SSO remains disabled. Gmail and Google Calendar connected accounts use th
 | `MESSAGING_GMAIL_PUBSUB_TOPIC` | Fully qualified Google Pub/Sub topic name | No | Topic passed to Gmail `users.watch`, in `projects/<project-id>/topics/<topic-id>` form |
 | `MESSAGING_GMAIL_PUBSUB_VERIFICATION_EMAIL` | Dedicated Pub/Sub push-auth service-account email | No | Required OIDC `email` claim for Gmail webhook delivery |
 
-Do not set `AUTH_GOOGLE_CALLBACK_URL` or authorize `/auth/google/redirect` in Google Cloud while SSO is disabled. Twenty v2.55.0 requests the Google scopes documented in `docs/google-connection.md`; they include restricted Gmail access. Keep the OAuth client dedicated to this production deployment, use the reviewed redirect URI exactly, and never print or copy the client secret outside Google Cloud and Railway.
+Do not set `AUTH_GOOGLE_CALLBACK_URL` or authorize `/auth/google/redirect` in Google Cloud while SSO is disabled. Twenty v2.74.0 requests the Google scopes documented in `docs/google-connection.md`; they include restricted Gmail access. Keep the OAuth client dedicated to this production deployment, use the reviewed redirect URI exactly, and never print or copy the client secret outside Google Cloud and Railway.
 
 Resend system email and Google connected accounts are separate paths. Resend does not sync a mailbox; Gmail replies and sent messages enter Twenty through the connected account's selected Gmail folders and incremental history sync.
 
@@ -193,9 +193,10 @@ The connector projects full Twenty message subjects and plain-text bodies into t
 | Variable | Value/source | Secret | Purpose |
 | --- | --- | --- | --- |
 | `TWENTY_BASE_URL` | Literal `https://crm.rizvanolli.com` | No | Self-hosted Twenty GraphQL origin |
-| `TWENTY_API_KEY` | Dedicated least-privilege connector key | Yes | Read required internal messaging objects and People; read/create/update/destroy Email only, with no soft-delete or unrelated writes |
+| `TWENTY_API_KEY` | Dedicated least-privilege connector key | Yes | Read required internal messaging objects, People, and Companies; read/create/update/destroy Email only, with no soft-delete or unrelated writes |
 | `REDIS_URL` | Railway reference to Redis's private `REDIS_URL` | Yes | Namespaced cursor, retry, quarantine, refresh, completeness, and sweep metadata only; never message content |
 | `EMAIL_SYNC_ENABLED` | Initially literal `false` | No | Master gate for source reads, projection, refresh, and reconciliation; a staged `false` deploy is healthy and still allows the admin CLI, which needs only `REDIS_URL` |
+| `APPROVED_MESSAGE_CHANNEL_IDS` | Comma-separated message channel UUIDs; required when sync is enabled | No | The only channels whose mail is projected. List a channel only after its owner's announcement and `Everything` visibility; Twenty v2.74 returns full content for every channel, so this list is the consent check |
 | `POLL_INTERVAL_MS` | Literal `60000` | No | Incremental synchronization cadence in milliseconds |
 | `PAGE_SIZE` | Literal `60` | No | Association page size before paginated bulk joins |
 | `THROTTLE_RPM` | Literal `30` | No | Connector request budget within Twenty's shared 100-request-per-minute workspace limit |

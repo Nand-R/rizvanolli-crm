@@ -25,6 +25,8 @@ import { isFatalTwentyError, TwentyRequestError } from "../src/twenty.js";
 
 const PERSON = "aaaaaaaa-1111-4111-8111-111111111111";
 const COMPANY = "bbbbbbbb-1111-4111-8111-111111111111";
+const CHANNEL = "cccccccc-1111-4111-8111-111111111111";
+const APPROVED = new Set([CHANNEL]);
 
 function message(overrides: Partial<SourceMessage> = {}): SourceMessage {
   return {
@@ -57,6 +59,7 @@ function association(overrides: Partial<SourceAssociation> = {}): SourceAssociat
     createdAt: "2026-08-18T10:00:00.000Z",
     direction: "INCOMING",
     id: `a${Math.random()}`,
+    messageChannelId: CHANNEL,
     messageId: "m1",
     ...overrides,
   };
@@ -69,7 +72,7 @@ function project(join: Partial<MessageJoin>, bodyMaxBytes = 100_000): ProjectedE
       message: join.message ?? message(),
       participants: join.participants ?? [],
     },
-    { bodyMaxBytes, companyByPersonId: new Map([[PERSON, COMPANY]]) },
+    { approvedMessageChannelIds: APPROVED, bodyMaxBytes, companyByPersonId: new Map([[PERSON, COMPANY]]) },
   );
 }
 
@@ -98,6 +101,28 @@ test("a redaction sentinel in subject or body fails closed instead of replicatin
     message: message({ text: `The API returned FIELD_RESTRICTED_ADDITIONAL_PERMISSIONS_REQUIRED today.` }),
   });
   assert.equal(mentioning.body.includes("FIELD_RESTRICTED"), true);
+});
+
+test("mail reached only through unapproved channels fails closed instead of replicating", () => {
+  // Since Twenty v2.74 an all-messages API key reads full content on every
+  // channel, so a channel below Everything no longer returns the sentinel.
+  const UNAPPROVED = "dddddddd-1111-4111-8111-111111111111";
+  assert.throws(
+    () => project({ associations: [association({ messageChannelId: UNAPPROVED })], message: message({ subject: "Private" }) }),
+    (error: unknown) => {
+      const failure = error as TwentyRequestError;
+      assert.equal(failure.category, "channel_not_approved");
+      assert.equal(failure.retryable, false);
+      assert.equal(isFatalTwentyError(failure), true);
+      return true;
+    },
+  );
+  // A message that also sits in an approved channel is already shared there.
+  const shared = project({
+    associations: [association({ messageChannelId: UNAPPROVED }), association({ messageChannelId: CHANNEL.toUpperCase() })],
+    message: message({ subject: "Shared" }),
+  });
+  assert.equal(shared.name, "Shared");
 });
 
 test("direction is recomputed from the complete current association set", () => {
@@ -408,6 +433,7 @@ class FakeState {
 
 function syncer(source: FakeSource, state: FakeState, overrides: Record<string, unknown> = {}) {
   return new EmailSyncer({
+    approvedMessageChannelIds: APPROVED,
     bodyMaxBytes: 100_000,
     client: source,
     pageSize: 2,
