@@ -117,7 +117,7 @@ inbox_connector_images="$(awk '$1 == "FROM" { print $2 }' "$inbox_connector_dock
 [[ "$inbox_connector_images" == "$expected_node_image" ]] || fail 'email inbox connector image is not the approved pinned release'
 grep -Fq 'CMD ["node", "dist/index.js"]' "$inbox_connector_dockerfile" || fail 'email inbox connector command is not explicit'
 
-expected_cliproxy_image='eceasy/cli-proxy-api:v8.1.33@sha256:7e521c1d92b2977c890dc073d81cdeff568d739ea65d89eaec64e9e121b9062e'
+expected_cliproxy_image='eceasy/cli-proxy-api:v8.1.40@sha256:700a7be55fe090f152c3fb3ddd94f5ce14474797534c9c611fdbc93e6993f915'
 cliproxy_image="$(awk '$1 == "FROM" { print $2 }' "$cliproxy_dockerfile")"
 [[ "$cliproxy_image" == "$expected_cliproxy_image" ]] || fail 'CLIProxyAPI image is not the approved pinned release'
 grep -Fq 'api-keys: []' "$cliproxy_root/config.yaml" || fail 'CLIProxyAPI must not require an inbound API key'
