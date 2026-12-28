@@ -17,7 +17,7 @@
     "smtp-server": "3.22.1"
   },
   "devDependencies": {
-    "nodemailer": "10.6.8"
+    "nodemailer": "10.6.11"
   },
   "overrides": {
     "deepmerge-ts": "8.0.2"
